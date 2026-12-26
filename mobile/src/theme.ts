@@ -1,0 +1,23 @@
+/** Colours sampled from the SRS mobile prototypes (Figures 44 to 60). */
+export const colors = {
+  green: '#008A00',
+  greenDark: '#006400',
+  greenLine: '#006B00',
+  greenButton: '#0A8A0A',
+  tableHead: '#D5E8D4',
+  yellow: '#FFFF00',
+  icon: '#FFEE00',
+  white: '#FFFFFF',
+  text: '#111111',
+  muted: '#555555',
+  red: '#FF0000',
+  danger: '#C1001F',
+  orange: '#F28C00',
+  line: '#1F1F1F',
+  field: '#8FBC8F',
+  paid: '#D5E8D4',
+  missed: '#F8CECC',
+  today: '#A20025',
+  upcoming: '#FFF2CC',
+  otherMonth: '#DDEEFF',
+} as const;

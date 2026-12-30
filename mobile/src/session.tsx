@@ -1,22 +1,26 @@
 import { createContext, type PropsWithChildren, use, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
-import { ApiError, callApi, type LoginResult, type Role } from '@/api';
+import { ApiError, callApi, isLost, type LoginResult, type Role } from '@/api';
 import { MessageLayer } from '@/components/dialog';
+import { clearAnswers, readAnswer, saveAnswer } from '@/saved-answers';
 import { readStored, writeStored } from '@/storage';
 
 export type { Role };
 
-type Account = { token: string; role: Role };
+type Account = { token: string; role: Role; userId: number };
 type RequestOptions = { method?: 'POST' | 'PUT'; body?: Record<string, unknown> };
 
 type Session = {
   /** True until the saved login is read from the phone. */
   isLoading: boolean;
   role: Role | null;
+  userId: number | null;
   signIn: (username: string, password: string) => Promise<void>;
   signOut: () => void;
   /** Calls the server as the logged-in user. */
   request: <Result>(path: string, options?: RequestOptions) => Promise<Result>;
+  /** Loads a record, or the copy saved on the phone when the server cannot be reached. */
+  load: <Result>(path: string) => Promise<{ data: Result; savedAt: string | null }>;
   /** Shows a short message with an OK button. Close any open Dialog first. */
   notify: (message: string) => void;
 };
@@ -28,7 +32,7 @@ function parseAccount(value: string | null): Account | null {
   try {
     const account = JSON.parse(value ?? 'null');
 
-    return account?.token && ['collector', 'borrower'].includes(account.role) ? account : null;
+    return account?.token && account.userId && ['collector', 'borrower'].includes(account.role) ? account : null;
   } catch {
     return null;
   }
@@ -64,12 +68,16 @@ export function SessionProvider({ children }: PropsWithChildren) {
     currentToken.current = next?.token ?? null;
     setAccount(next);
     writeStored(STORAGE_KEY, next && JSON.stringify(next));
+
+    if (!next) {
+      clearAnswers();
+    }
   }, []);
 
   const signIn = useCallback(
     async (username: string, password: string) => {
       const { token, user } = await callApi<LoginResult>('/login', { method: 'POST', body: { username, password } });
-      save({ token, role: user.type });
+      save({ token, role: user.type, userId: user.id });
     },
     [save],
   );
@@ -100,9 +108,43 @@ export function SessionProvider({ children }: PropsWithChildren) {
     [account, save],
   );
 
+  const load = useCallback(
+    async <Result,>(path: string) => {
+      const isCurrent = () => account !== null && account.token === currentToken.current;
+
+      try {
+        const data = await request<Result>(path);
+
+        if (account && isCurrent()) {
+          saveAnswer(account.userId, path, data);
+        }
+
+        return { data, savedAt: null };
+      } catch (error) {
+        const saved = account && isCurrent() && isLost(error) ? await readAnswer<Result>(account.userId, path) : null;
+
+        if (saved) {
+          return saved;
+        }
+
+        throw error;
+      }
+    },
+    [account, request],
+  );
+
   const session = useMemo<Session>(
-    () => ({ isLoading, role: account?.role ?? null, signIn, signOut, request, notify: setMessage }),
-    [isLoading, account, signIn, signOut, request],
+    () => ({
+      isLoading,
+      role: account?.role ?? null,
+      userId: account?.userId ?? null,
+      signIn,
+      signOut,
+      request,
+      load,
+      notify: setMessage,
+    }),
+    [isLoading, account, signIn, signOut, request, load],
   );
 
   return (

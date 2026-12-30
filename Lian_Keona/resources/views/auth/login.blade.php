@@ -13,6 +13,9 @@
         @csrf
         <h1 class="visually-hidden">Login</h1>
         <img class="lk-login-logo" src="{{ asset('images/lian-keona-logo.png') }}" alt="Lian Keona Lending and Finance">
+        @if (session('status'))
+            <p class="lk-alert" role="status">{{ session('status') }}</p>
+        @endif
         @if ($errors->any())
             <div class="lk-login-error" role="alert">{{ $errors->first() }}</div>
         @endif
@@ -25,6 +28,7 @@
         <div class="lk-login-input">
             <x-icon name="lock" />
             <input id="password" name="password" type="password" autocomplete="current-password" required>
+            <x-password-toggle />
         </div>
         <button class="lk-login-button" type="submit">Login</button>
         <details>

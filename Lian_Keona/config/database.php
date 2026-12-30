@@ -127,6 +127,8 @@ return [
     |
     */
 
+    'mysql_bin' => env('MYSQL_BIN_PATH'),
+
     'migrations' => [
         'table' => 'migrations',
         'update_date_on_publish' => true,

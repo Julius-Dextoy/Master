@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 
 import { errorMessage, type Profile } from '@/api';
-import { Field } from '@/components/controls';
+import { PasswordField } from '@/components/controls';
 import { Dialog } from '@/components/dialog';
 import { Icon, type IconName } from '@/components/icon';
 import { Screen } from '@/components/screen';
@@ -58,15 +58,9 @@ function PasswordDialog({ onClose }: { onClose: () => void }) {
       onConfirm={save}
       confirmLabel="Save"
     >
-      <Field label="Current Password" value={current} onChangeText={setCurrent} secureTextEntry autoCapitalize="none" />
-      <Field label="New Password" value={password} onChangeText={setPassword} secureTextEntry autoCapitalize="none" />
-      <Field
-        label="Confirm New Password"
-        value={confirmation}
-        onChangeText={setConfirmation}
-        secureTextEntry
-        autoCapitalize="none"
-      />
+      <PasswordField label="Current Password" value={current} onChangeText={setCurrent} />
+      <PasswordField label="New Password" value={password} onChangeText={setPassword} />
+      <PasswordField label="Confirm New Password" value={confirmation} onChangeText={setConfirmation} />
     </Dialog>
   );
 }

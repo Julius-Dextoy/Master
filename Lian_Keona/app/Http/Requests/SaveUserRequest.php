@@ -5,6 +5,7 @@ namespace App\Http\Requests;
 use App\Models\Borrower;
 use App\Models\Collector;
 use App\Models\Role;
+use App\Models\Setting;
 use App\Models\User;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
@@ -25,7 +26,7 @@ class SaveUserRequest extends FormRequest
     {
         return [
             'username' => ['required', 'string', 'regex:/^[A-Za-z0-9._-]+$/', 'max:250', Rule::unique(User::class)->ignore($this->route('user'))],
-            'password' => [Rule::requiredIf($this->route('user') === null), 'nullable', 'string', 'min:8', 'max:250'],
+            'password' => [Rule::requiredIf($this->route('user') === null), 'nullable', 'string', 'min:'.Setting::read('min_password_length'), 'max:250'],
             'role_id' => ['required', 'integer', Rule::exists(Role::class, 'id')],
             'status' => ['required', Rule::in(['Active', 'Inactive'])],
             'collector_id' => ['nullable', 'integer', $this->withoutAccount(Collector::class)],

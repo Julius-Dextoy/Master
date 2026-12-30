@@ -11,6 +11,8 @@ use App\Models\Borrower;
 use App\Models\Collector;
 use App\Models\Loan;
 use App\Models\LoanRequest;
+use App\Models\Remittance;
+use App\Models\Setting;
 use App\Services\LoanService;
 use Illuminate\Contracts\View\View;
 use Illuminate\Database\Eloquent\Builder;
@@ -33,6 +35,7 @@ class LoanController extends Controller
                 ->withSum(['transactions as collected_amount' => fn (Builder $query) => $query->posted()], 'amount')
                 ->orderBy('id')->paginate(self::PER_PAGE)->withQueryString(),
             'pendingCount' => LoanRequest::where('status', RequestStatus::Pending)->count(),
+            'pendingRemittances' => Remittance::where('status', 'Pending')->count(),
             ...$this->formOptions(),
         ]);
     }
@@ -68,6 +71,12 @@ class LoanController extends Controller
     {
         if ($loan->status !== LoanStatus::FullyPaid) {
             throw ValidationException::withMessages(['loan' => 'Only a fully paid loan can be renewed.']);
+        }
+
+        $maxRenewals = (int) Setting::read('max_renewals');
+
+        if ($loan->renewal_count >= $maxRenewals) {
+            throw ValidationException::withMessages(['loan' => "This loan has reached the maximum of {$maxRenewals} renewals."]);
         }
 
         if (LoanRequest::where('loan_id', $loan->id)->where('status', RequestStatus::Pending)->exists()) {

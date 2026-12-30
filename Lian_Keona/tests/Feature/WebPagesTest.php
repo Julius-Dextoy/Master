@@ -55,6 +55,8 @@ class WebPagesTest extends TestCase
             'backup' => ['/settings/backup', 'Create Backup', Module::Settings],
             'system logs' => ['/settings/logs', 'No system activity has been recorded yet.', Module::Settings],
             'sms' => ['/sms', 'Payment Confirmation', Module::Sms],
+            'sms logs' => ['/sms/logs', 'Delivery Status', Module::Sms],
+            'remittances' => ['/remittances', 'Left to Remit', Module::Loans],
             'due soon' => ['/sms/reminders', 'Due In', Module::Sms],
             'overdue' => ['/sms/reminders/overdue', 'Days Overdue', Module::Sms],
             'reminder schedule' => ['/sms/reminders/schedule', 'Mark as overdue after', Module::Sms],

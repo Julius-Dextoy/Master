@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Models\Role;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
@@ -82,6 +83,20 @@ class WebAuthenticationTest extends TestCase
 
         $this->assertGuest();
         $this->assertDatabaseHas('tbl_logs', ['user_id' => $user->id, 'action' => 'logout']);
+    }
+
+    public function test_logout_buttons_ask_for_confirmation_first(): void
+    {
+        $collector = User::factory()->create(['role_id' => Role::factory()->create(['views' => ['home']])->id]);
+
+        foreach ([[User::factory()->create(), 200], [$collector, 403]] as [$user, $status]) {
+            $this->actingAs($user)->get('/dashboard')
+                ->assertStatus($status)
+                ->assertSee('Are you sure you want to log out?')
+                ->assertSee('data-action="'.route('logout').'"', false)
+                ->assertSee('id="confirm-modal"', false)
+                ->assertDontSee('<form method="POST" action="'.route('logout').'"', false);
+        }
     }
 
     public function test_repeated_failed_logins_are_throttled(): void

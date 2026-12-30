@@ -46,6 +46,11 @@ class Loan extends Model
         return $this->hasMany(Transaction::class);
     }
 
+    public function notifications(): HasMany
+    {
+        return $this->hasMany(Notification::class);
+    }
+
     #[Scope]
     protected function open(Builder $query): void
     {

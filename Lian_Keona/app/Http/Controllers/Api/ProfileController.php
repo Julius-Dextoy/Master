@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
 use App\Models\ActivityLog;
+use App\Models\Setting;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 
@@ -46,7 +47,7 @@ class ProfileController extends Controller
     {
         $data = $request->validate([
             'current_password' => ['required', 'string', 'current_password:sanctum'],
-            'password' => ['required', 'string', 'min:8', 'max:250', 'confirmed', 'different:current_password'],
+            'password' => ['required', 'string', 'min:'.Setting::read('min_password_length'), 'max:250', 'confirmed', 'different:current_password'],
         ], ['current_password.current_password' => 'The current password is incorrect.']);
         $user = $request->user();
         $user->update(['password' => $data['password']]);

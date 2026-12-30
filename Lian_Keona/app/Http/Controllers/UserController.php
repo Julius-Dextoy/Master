@@ -2,13 +2,16 @@
 
 namespace App\Http\Controllers;
 
+use App\Enums\Module;
 use App\Http\Requests\ListRequest;
 use App\Http\Requests\SaveUserRequest;
 use App\Models\ActivityLog;
 use App\Models\Borrower;
 use App\Models\Collector;
 use App\Models\Role;
+use App\Models\Setting;
 use App\Models\User;
+use App\Services\NotificationService;
 use Illuminate\Contracts\View\View;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
@@ -32,9 +35,9 @@ class UserController extends Controller
         ]);
     }
 
-    public function store(SaveUserRequest $request): RedirectResponse
+    public function store(SaveUserRequest $request, NotificationService $notifications): RedirectResponse
     {
-        $user = DB::transaction(function () use ($request): User {
+        $user = DB::transaction(function () use ($request, $notifications): User {
             $user = User::create($request->safe()->only(['username', 'password', 'role_id', 'status']));
 
             foreach (['collector_id' => Collector::class, 'borrower_id' => Borrower::class] as $field => $model) {
@@ -44,6 +47,10 @@ class UserController extends Controller
             }
 
             ActivityLog::record($request->user(), 'user added', "Added user {$user->username}");
+
+            if (Setting::isOn('notify_new_user')) {
+                $notifications->sendToStaff(Module::Users, null, 'user', "The account {$user->username} ({$user->role->name}) was created.");
+            }
 
             return $user;
         });

@@ -1,6 +1,7 @@
 import { Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 
+import { PendingPaymentsProvider } from '@/pending-payments';
 import { SessionProvider, useSession } from '@/session';
 
 function RootNavigator() {
@@ -31,7 +32,9 @@ function RootNavigator() {
 export default function RootLayout() {
   return (
     <SessionProvider>
-      <RootNavigator />
+      <PendingPaymentsProvider>
+        <RootNavigator />
+      </PendingPaymentsProvider>
     </SessionProvider>
   );
 }

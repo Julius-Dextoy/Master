@@ -4,7 +4,10 @@ import { ActivityIndicator, Modal, Pressable, RefreshControl, ScrollView, StyleS
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { GreenButton } from '@/components/controls';
+import { DialogLayer } from '@/components/dialog';
 import { Icon } from '@/components/icon';
+import { shortDateTime } from '@/format';
+import { usePendingPayments } from '@/pending-payments';
 import { type Role, useSession } from '@/session';
 import { colors } from '@/theme';
 import type { ApiSource } from '@/use-api';
@@ -15,6 +18,7 @@ const menus = {
     { label: 'Manage Loan', href: '/collector/loans' },
     { label: 'Manage Borrowers', href: '/collector/borrowers' },
     { label: 'Transactions', href: '/collector/transactions' },
+    { label: 'Remittance', href: '/collector/remittances' },
     { label: 'Report Concern', href: '/collector/concern' },
     { label: 'Profile', href: '/collector/profile' },
   ],
@@ -55,8 +59,10 @@ type Props = PropsWithChildren<{
 
 export function Screen({ title, right, variant = 'default', background = colors.green, source, children }: Props) {
   const { role, signOut } = useSession();
+  const { payments } = usePendingPayments();
   const pathname = usePathname();
   const [isMenuOpen, setIsMenuOpen] = useState(false);
+  const [isLogoutOpen, setIsLogoutOpen] = useState(false);
   const [isRefreshing, setIsRefreshing] = useState(false);
   const items = role ? menus[role] : [];
 
@@ -74,6 +80,9 @@ export function Screen({ title, right, variant = 'default', background = colors.
       router.dismissTo(href);
     }
   };
+
+  const notice =
+    source.error ?? (source.savedAt ? `No connection. Showing the data saved on ${shortDateTime(source.savedAt)}.` : null);
 
   const refresh = async () => {
     setIsRefreshing(true);
@@ -112,9 +121,9 @@ export function Screen({ title, right, variant = 'default', background = colors.
         keyboardShouldPersistTaps="handled"
         refreshControl={<RefreshControl refreshing={isRefreshing} onRefresh={refresh} tintColor={colors.white} />}
       >
-        {source.error ? (
+        {notice ? (
           <View style={styles.problem} accessibilityRole="alert">
-            <Text style={styles.problemText}>{source.error}</Text>
+            <Text style={styles.problemText}>{notice}</Text>
             <GreenButton small label={isRefreshing ? 'Please wait…' : 'Try again'} onPress={refresh} disabled={isRefreshing} />
           </View>
         ) : null}
@@ -123,7 +132,7 @@ export function Screen({ title, right, variant = 'default', background = colors.
           <ActivityIndicator size="large" color={colors.white} style={styles.loading} accessibilityLabel="Loading" />
         ) : null}
       </ScrollView>
-      <Modal visible={isMenuOpen} transparent animationType="fade" onRequestClose={() => setIsMenuOpen(false)}>
+      <Modal visible={isMenuOpen} transparent animationType="fade" onRequestClose={() => (isLogoutOpen ? setIsLogoutOpen(false) : setIsMenuOpen(false))}>
         <View style={styles.menuShade}>
           <SafeAreaView style={styles.menu}>
             <View style={styles.menuHeader}>
@@ -144,10 +153,7 @@ export function Screen({ title, right, variant = 'default', background = colors.
               ))}
               <Pressable
                 accessibilityRole="button"
-                onPress={() => {
-                  setIsMenuOpen(false);
-                  signOut();
-                }}
+                onPress={() => setIsLogoutOpen(true)}
                 style={({ pressed }) => [styles.menuItem, pressed && styles.menuItemPressed]}
               >
                 <Text style={styles.menuItemText}>Logout</Text>
@@ -156,6 +162,23 @@ export function Screen({ title, right, variant = 'default', background = colors.
           </SafeAreaView>
           <Pressable accessibilityLabel="Close menu area" style={styles.menuOutside} onPress={() => setIsMenuOpen(false)} />
         </View>
+        {isLogoutOpen ? (
+          <DialogLayer
+            title="Logout"
+            message={
+              payments.length > 0
+                ? `${payments.length} payment(s) are not sent to the office yet. They stay on this phone and are sent after you log in again. Are you sure you want to log out?`
+                : 'Are you sure you want to log out?'
+            }
+            onCancel={() => setIsLogoutOpen(false)}
+            onConfirm={() => {
+              setIsLogoutOpen(false);
+              setIsMenuOpen(false);
+              signOut();
+            }}
+            confirmLabel="Logout"
+          />
+        ) : null}
       </Modal>
     </SafeAreaView>
   );

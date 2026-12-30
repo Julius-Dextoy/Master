@@ -10,3 +10,7 @@ Artisan::command('inspire', function () {
 
 Schedule::command('loans:refresh-status')->daily();
 Schedule::command('loans:send-reminders')->dailyAt('08:00');
+Schedule::command('db:backup')->dailyAt('12:00');
+Schedule::command('sms:refresh-status')->everyFiveMinutes()->withoutOverlapping();
+/* Sends the queued SMS messages within a minute without a separate queue worker. */
+Schedule::command('queue:work --stop-when-empty --max-time=300')->everyMinute()->withoutOverlapping(10)->runInBackground();

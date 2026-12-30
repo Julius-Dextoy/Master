@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Middleware\ApplySessionTimeout;
 use App\Http\Middleware\EnsureAccountIsActive;
 use App\Http\Middleware\EnsureMobileAccount;
 use App\Http\Middleware\EnsureModuleAccess;
@@ -16,6 +17,7 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware): void {
+        $middleware->web(prepend: ApplySessionTimeout::class);
         $middleware->alias([
             'active' => EnsureAccountIsActive::class,
             'access' => EnsureModuleAccess::class,

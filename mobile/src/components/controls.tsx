@@ -28,6 +28,44 @@ export function RedLink({ label, name, onPress }: { label: string; name: string;
   );
 }
 
+/** The eye button that shows or hides a typed password. */
+export function PasswordToggle({ isShown, onToggle }: { isShown: boolean; onToggle: () => void }) {
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={isShown ? 'Hide password' : 'Show password'}
+      onPress={onToggle}
+      hitSlop={6}
+      style={styles.passwordToggle}
+    >
+      <Icon name={isShown ? 'eyeOff' : 'eye'} size={24} color={colors.greenDark} />
+    </Pressable>
+  );
+}
+
+export function PasswordField({ label, ...input }: { label: string } & TextInputProps) {
+  const [isShown, setIsShown] = useState(false);
+
+  return (
+    <View style={styles.field}>
+      <Text style={styles.label}>{label}</Text>
+      <View>
+        <TextInput
+          accessibilityLabel={label}
+          autoCapitalize="none"
+          autoCorrect={false}
+          {...input}
+          secureTextEntry={!isShown}
+          style={[styles.input, styles.passwordInput]}
+        />
+        <View style={styles.passwordEnd}>
+          <PasswordToggle isShown={isShown} onToggle={() => setIsShown(!isShown)} />
+        </View>
+      </View>
+    </View>
+  );
+}
+
 export function Field({ label, compact = false, ...input }: { label: string; compact?: boolean } & TextInputProps) {
   return (
     <View style={styles.field}>
@@ -144,6 +182,9 @@ const styles = StyleSheet.create({
     color: colors.text,
     fontSize: 16,
   },
+  passwordInput: { paddingRight: 48 },
+  passwordEnd: { position: 'absolute', top: 0, right: 6, bottom: 0, justifyContent: 'center' },
+  passwordToggle: { alignItems: 'center', justifyContent: 'center', width: 36, height: 36 },
   compactLabel: { marginBottom: 4, color: colors.greenDark, fontSize: 14, fontWeight: '700' },
   compactInput: {
     minHeight: 42,

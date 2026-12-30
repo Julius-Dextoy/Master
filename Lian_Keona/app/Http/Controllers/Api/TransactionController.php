@@ -30,11 +30,17 @@ class TransactionController extends Controller
             ->latest('date')->latest('id')->paginate(self::PER_PAGE));
     }
 
+    /**
+     * A payment recorded without a connection arrives later with the day it was collected (SRS 3.5.2).
+     */
     public function store(CollectorPaymentRequest $request, LoanService $loans): JsonResponse
     {
+        $today = today()->toDateString();
+        $collectedOn = $request->validated('collected_on') ?? $today;
         $transaction = $loans->recordPayment($request->integer('loan_id'), [
             ...$request->safe()->only(['amount', 'submission_key']),
-            'date' => today()->toDateString(),
+            'date' => $collectedOn,
+            'remarks' => $collectedOn === $today ? null : 'Recorded offline, received on '.today()->format('m/d/Y'),
             'payment_method' => PaymentMethod::Collector->value,
         ], $request->user(), $request->user()->collector);
 

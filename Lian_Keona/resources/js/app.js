@@ -40,6 +40,25 @@ document.addEventListener('click', (event) => {
     }
 });
 
+/* Password fields: the eye button shows or hides what was typed. */
+function showPassword(toggle, isShown) {
+    toggle.parentElement.querySelector('input').type = isShown ? 'text' : 'password';
+    toggle.setAttribute('aria-pressed', String(isShown));
+}
+
+const hidePasswords = (area) => area.querySelectorAll('[data-password-toggle]').forEach((toggle) => showPassword(toggle, false));
+
+document.addEventListener('click', (event) => {
+    const toggle = event.target.closest('[data-password-toggle]');
+
+    if (toggle) {
+        showPassword(toggle, toggle.getAttribute('aria-pressed') !== 'true');
+    }
+});
+/* Hidden again before sending, so that the browser does not remember it as ordinary text. */
+document.addEventListener('submit', (event) => hidePasswords(event.target));
+document.addEventListener('hidden.bs.modal', (event) => hidePasswords(event.target));
+
 /* A trigger's data-values JSON fills the matching [data-value] elements of the modal it opens. */
 document.addEventListener('show.bs.modal', (event) => {
     const trigger = event.relatedTarget;
@@ -86,6 +105,14 @@ document.addEventListener('show.bs.modal', (event) => {
         if (element.dataset.value === 'status') {
             element.classList.remove('lk-green', 'lk-orange', 'lk-red');
             element.classList.add({ Pending: 'lk-orange', Rejected: 'lk-red' }[value] ?? 'lk-green');
+        }
+    });
+
+    modal.querySelectorAll('[data-checked-by]').forEach((field) => {
+        const checked = values[field.dataset.checkedBy];
+
+        if (checked) {
+            field.checked = checked.includes(field.value);
         }
     });
 
@@ -147,6 +174,26 @@ document.querySelectorAll('[data-filter-area]').forEach((area) => {
         event.preventDefault();
         applyFilters(area);
     });
+});
+
+/* Loan pickers: the loan list follows the chosen borrower. */
+document.querySelectorAll('[data-loan-picker]').forEach((picker) => {
+    const borrower = picker.querySelector('[data-picker-borrower]');
+    const loan = picker.querySelector('[data-picker-loan]');
+    const options = [...loan.options];
+    const showLoans = () => {
+        const previous = loan.value;
+        const shown = options.filter((option) => !option.value || option.dataset.borrower === borrower.value);
+        loan.replaceChildren(...shown);
+        loan.value = shown.some((option) => option.value === previous) ? previous : '';
+
+        if (shown.length === 2) {
+            loan.value = shown[1].value;
+        }
+    };
+
+    borrower.addEventListener('change', showLoans);
+    showLoans();
 });
 
 /* Notification panel */
@@ -301,13 +348,13 @@ if (payment) {
         }
 
         const nextDue = unpaid[0]?.due;
-        const { today } = payment.dataset;
+        const { today, overdueBefore } = payment.dataset;
         let statusAfter = 'Active';
 
         if (!nextDue) {
             statusAfter = 'Fully Paid';
         } else if (nextDue <= today) {
-            statusAfter = nextDue === today ? 'Due' : 'Overdue';
+            statusAfter = nextDue < overdueBefore ? 'Overdue' : 'Due';
         }
 
         amount.setCustomValidity(isValid ? '' : `Enter an amount from ₱0.01 to ${money(balance / 100)}.`);
@@ -355,16 +402,28 @@ if (payment) {
     }
 }
 
-/* Report type selection */
-document.querySelectorAll('.lk-report-type').forEach((type, index, types) => {
-    type.addEventListener('click', () => {
+/* Report type selection: only the filters that the report uses can be set. */
+const reportForm = document.getElementById('report-form');
+
+if (reportForm) {
+    const types = [...document.querySelectorAll('.lk-report-type')];
+    const select = (type) => {
+        const filters = type.dataset.filters.split(',');
         types.forEach((other) => {
             other.classList.toggle('active', other === type);
             other.setAttribute('aria-pressed', String(other === type));
         });
-        document.querySelector('[data-report-name]').dataset.values = JSON.stringify({ report: type.dataset.report });
-    });
-});
+        reportForm.elements.type.value = type.dataset.report;
+        reportForm.querySelectorAll('[data-report-filter]').forEach((field) => {
+            field.disabled = !filters.includes(field.name);
+        });
+    };
+
+    types.forEach((type) => type.addEventListener('click', () => select(type)));
+    select(types.find((type) => type.dataset.report === reportForm.elements.type.value) ?? types[0]);
+}
+
+document.querySelectorAll('.modal[data-open]').forEach((modal) => Modal.getOrCreateInstance(modal).show());
 
 document.querySelectorAll('[data-print]').forEach((button) => button.addEventListener('click', () => window.print()));
 document.querySelectorAll('[data-reload]').forEach((button) => button.addEventListener('click', () => window.location.reload()));

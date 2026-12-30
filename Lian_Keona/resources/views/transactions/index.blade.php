@@ -19,7 +19,7 @@
     </nav>
 
     @if ($tab === 'record')
-        <form class="lk-grid lk-grid-transaction lk-dense mb-3" id="payment-form" method="POST" action="{{ route('transactions.store') }}" enctype="multipart/form-data" data-loans="{{ $loans->toJson() }}" data-today="{{ today()->toDateString() }}" data-old-loan="{{ old('loan_id') }}">
+        <form class="lk-grid lk-grid-transaction lk-dense mb-3" id="payment-form" method="POST" action="{{ route('transactions.store') }}" enctype="multipart/form-data" data-loans="{{ $loans->toJson() }}" data-today="{{ today()->toDateString() }}" data-overdue-before="{{ App\Models\Setting::overdueBefore()->toDateString() }}" data-old-loan="{{ old('loan_id') }}">
             @csrf
             <input type="hidden" name="submission_key" value="{{ Str::uuid() }}">
             <section class="lk-card">

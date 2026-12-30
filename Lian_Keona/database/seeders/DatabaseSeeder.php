@@ -34,7 +34,9 @@ class DatabaseSeeder extends Seeder
             Module::Home, Module::Loans, Module::Transactions,
         ]);
 
-        Setting::firstOrCreate(['name' => 'reminder_days'], ['value' => '3']);
+        foreach (Setting::DEFAULTS as $name => $value) {
+            Setting::firstOrCreate(['name' => $name], ['value' => $value]);
+        }
 
         if (! $superAdmin->users()->exists()) {
             $password = Str::password(16, symbols: false);

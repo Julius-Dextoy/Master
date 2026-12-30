@@ -2,35 +2,53 @@ import { useIsFocused } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
 
 import { errorMessage } from '@/api';
+import { usePendingPayments } from '@/pending-payments';
 import { useSession } from '@/session';
 
-export type ApiSource = { isReady: boolean; error: string | null; reload: () => Promise<void> };
+export type ApiSource = {
+  isReady: boolean;
+  error: string | null;
+  /** When the shown copy was saved on the phone, or null when it came from the server. */
+  savedAt: string | null;
+  reload: () => Promise<void>;
+};
 
-type Answer<Result> = { order: number; data: Result | null; error: string | null };
+type Answer<Result> = { order: number; data: Result | null; savedAt: string | null; error: string | null };
 
 let requestCount = 0;
 
 /** Keeps the newest answer. A failed request keeps the data that is already shown. */
 function newest<Result>(shown: Answer<Result>, answer: Answer<Result>): Answer<Result> {
-  return answer.order < shown.order ? shown : { ...answer, data: answer.data ?? shown.data };
+  if (answer.order < shown.order) {
+    return shown;
+  }
+
+  return answer.data === null ? { ...answer, data: shown.data, savedAt: shown.savedAt } : answer;
 }
 
 /** Loads a record from the server each time its screen is opened. */
 export function useApi<Result>(path: string): ApiSource & { data: Result | null } {
-  const { request } = useSession();
+  const { load: loadRecord } = useSession();
+  /** Loads the record again after a waiting payment was sent. */
+  const { sentCount } = usePendingPayments();
   /** useFocusEffect can miss the first focus right after a second login, which leaves the screen empty. */
   const isFocused = useIsFocused();
-  const [shown, setShown] = useState<Answer<Result>>({ order: 0, data: null, error: null });
+  const [shown, setShown] = useState<Answer<Result>>({
+    order: 0,
+    data: null,
+    savedAt: null,
+    error: null,
+  });
 
   const load = useCallback(async (): Promise<Answer<Result>> => {
     const order = ++requestCount;
 
     try {
-      return { order, data: await request<Result>(path), error: null };
+      return { order, ...(await loadRecord<Result>(path)), error: null };
     } catch (failure) {
-      return { order, data: null, error: errorMessage(failure) };
+      return { order, data: null, savedAt: null, error: errorMessage(failure) };
     }
-  }, [path, request]);
+  }, [path, loadRecord]);
 
   const reload = useCallback(async () => {
     const answer = await load();
@@ -53,7 +71,7 @@ export function useApi<Result>(path: string): ApiSource & { data: Result | null 
     return () => {
       isActive = false;
     };
-  }, [isFocused, load]);
+  }, [isFocused, load, sentCount]);
 
-  return { data: shown.data, isReady: shown.data !== null, error: shown.error, reload };
+  return { data: shown.data, isReady: shown.data !== null, error: shown.error, savedAt: shown.savedAt, reload };
 }

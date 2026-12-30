@@ -4,11 +4,13 @@ namespace App\Http\Controllers;
 
 use App\Http\Requests\LoginRequest;
 use App\Models\ActivityLog;
+use App\Models\Setting;
 use App\Models\User;
 use App\Services\UserAuthenticator;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
 use Illuminate\View\View;
 
 class AuthController extends Controller
@@ -25,6 +27,10 @@ class AuthController extends Controller
         Auth::guard('web')->login($user);
         $request->session()->regenerate();
         $request->session()->put(User::PERMISSIONS_SESSION_KEY, $user->role->views);
+
+        if (! Setting::isOn('allow_multiple_login')) {
+            DB::table('sessions')->where('user_id', $user->id)->where('id', '!=', $request->session()->getId())->delete();
+        }
 
         return redirect()->route('dashboard');
     }

@@ -10,6 +10,7 @@ use App\Models\Collector;
 use App\Models\Loan;
 use App\Models\LoanRequest;
 use App\Models\PaymentSchedule;
+use App\Models\Setting;
 use App\Models\Transaction;
 use App\Models\User;
 use Carbon\CarbonImmutable;
@@ -45,6 +46,7 @@ class LoanService
                 'weekly_fee' => $loan->weekly_fee,
                 'status' => RequestStatus::Approved,
             ])->save();
+            $this->notifications->sendSms($loan->borrower, $loan, 'approval', "Your loan {$loan->number()} of PHP ".number_format((float) $loan->amount, 2).' was approved. Weekly payment: PHP '.number_format((float) $loan->weekly_fee, 2).", first due on {$loan->due_date->format('m/d/Y')}.");
             ActivityLog::record($user, 'loan approved', "Approved loan request {$loanRequest->id} as {$loan->number()}");
 
             return $loan;
@@ -131,7 +133,13 @@ class LoanService
             $this->applyToSchedule($loan, $paid);
             $loan->balance = $this->toPesos($balance - $paid);
             $this->refreshStatus($loan);
-            $this->notifications->send($loan->borrower->user_id, $loan, 'payment', 'We received your payment of '.number_format($paid / 100, 2)." for {$loan->number()} on {$transaction->date->format('m/d/Y')}. Thank you!");
+
+            if (Setting::isOn('notify_payment')) {
+                $message = 'We received your payment of '.number_format($paid / 100, 2)." for {$loan->number()} on {$transaction->date->format('m/d/Y')}.";
+                $this->notifications->send($loan->borrower->user_id, $loan, 'payment', "{$message} Thank you!");
+                $this->notifications->sendSms($loan->borrower, $loan, 'payment', "{$message} Ref: {$transaction->reference_no}. Balance: ".number_format((float) $loan->balance, 2).'.');
+            }
+
             ActivityLog::record($recorder, 'payment recorded', "{$transaction->reference_no}: ₱{$transaction->amount} for {$loan->number()}, ".PaymentMethod::from($payment['payment_method'])->label());
 
             return $transaction;
@@ -140,19 +148,23 @@ class LoanService
 
     /**
      * Sets the next due date, the loan status, and the overdue weeks as of today (FR-053).
+     * A payment stays Due until the number of days in the reminder schedule has passed.
      */
     public function refreshStatus(Loan $loan): void
     {
+        $overdueBefore = Setting::overdueBefore();
         $loan->schedules()->where('status', 'Pending')
-            ->where('due_date', '<', today()->toDateString())->update(['status' => 'Overdue']);
+            ->where('due_date', '<', $overdueBefore->toDateString())->update(['status' => 'Overdue']);
+        $loan->schedules()->where('status', 'Overdue')
+            ->where('due_date', '>=', $overdueBefore->toDateString())->update(['status' => 'Pending']);
 
         $nextDueDate = $loan->schedules()->where('status', '!=', 'Paid')->orderBy('week_no')->first()?->due_date;
         $loan->due_date = $nextDueDate;
         $loan->status = match (true) {
             $this->toCentavos($loan->balance) === 0 => LoanStatus::FullyPaid,
             $nextDueDate === null || $nextDueDate->isAfter(today()) => LoanStatus::Active,
-            $nextDueDate->isSameDay(today()) => LoanStatus::Due,
-            default => LoanStatus::Overdue,
+            $nextDueDate->isBefore($overdueBefore) => LoanStatus::Overdue,
+            default => LoanStatus::Due,
         };
         $loan->save();
     }

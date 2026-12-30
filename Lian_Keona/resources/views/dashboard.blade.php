@@ -17,13 +17,17 @@
     ];
 @endphp
 
+@php($exportUrl = route('dashboard.export', ['from' => $from->toDateString(), 'to' => $to->toDateString()]))
+
 @section('content')
     <form class="lk-toolbar lk-toolbar-line" method="GET" action="{{ route('dashboard') }}">
         <label class="lk-date">Date From: <input type="date" name="from" value="{{ $from->toDateString() }}" required></label>
         <label class="lk-date">Date To: <input type="date" name="to" value="{{ $to->toDateString() }}" required></label>
         <button class="lk-btn" type="submit">Filter</button>
         <div class="lk-toolbar-end">
-            <button class="lk-btn lk-btn-outline" type="button" data-preview>Export PDF</button>
+            @if (auth()->user()->canAccess(App\Enums\Module::Reports))
+                <a class="lk-btn lk-btn-outline" href="{{ $exportUrl }}">Export PDF</a>
+            @endif
             <button class="lk-btn" type="button" data-bs-toggle="modal" data-bs-target="#report-modal">Generate Report</button>
         </div>
     </form>
@@ -71,12 +75,5 @@
 @endsection
 
 @push('modals')
-    <x-report-modal :period="$from->format('m/d/Y').' – '.$to->format('m/d/Y')" :summary="[
-        'Total Active Borrowers' => number_format($summary['activeBorrowers']),
-        'Total Active Loans' => number_format($summary['activeLoans']),
-        'Remaining Balances' => number_format($summary['remainingBalances'], 2),
-        'Outstanding Payments' => number_format($summary['outstandingPayments'], 2),
-        'Total Collected' => number_format(array_sum(array_column($weeks, 'collected')), 2),
-        'Pending Remittance' => number_format($summary['pendingRemittance'], 2),
-    ]" />
+    <x-report-modal :period="$from->format('m/d/Y').' – '.$to->format('m/d/Y')" :summary="$report" :download-url="auth()->user()->canAccess(App\Enums\Module::Reports) ? $exportUrl : null" />
 @endpush

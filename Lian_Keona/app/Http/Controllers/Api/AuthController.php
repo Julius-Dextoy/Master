@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Api;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\LoginRequest;
 use App\Models\ActivityLog;
+use App\Models\Setting;
 use App\Services\UserAuthenticator;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -15,6 +16,11 @@ class AuthController extends Controller
     public function store(LoginRequest $request, UserAuthenticator $authenticator): JsonResponse
     {
         $user = $authenticator->authenticate($request->validated(), forMobile: true);
+
+        if (! Setting::isOn('allow_multiple_login')) {
+            $user->tokens()->delete();
+        }
+
         $token = $user->createToken('mobile', $user->role->views, now()->addDays(30));
 
         return response()->json([

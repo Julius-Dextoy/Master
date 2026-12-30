@@ -2,7 +2,7 @@ import Constants from 'expo-constants';
 import { Platform } from 'react-native';
 
 export type Role = 'collector' | 'borrower';
-export type LoginResult = { token: string; user: { type: Role } };
+export type LoginResult = { token: string; user: { id: number; type: Role } };
 export type Payment = {
   id: string;
   loanId: number;
@@ -53,6 +53,10 @@ export type OwnLoan = {
   status: string;
   schedules: { date: string; isPaid: boolean }[];
 };
+export type Remittances = {
+  unremitted: string;
+  data: { id: number; date: string; amount: string; status: string; remarks: string | null }[];
+};
 export type LoanList<Loan> = { data: Loan[]; today: string };
 export type AppNotification = { id: string; type: string; time: string; message: string; isUnread: boolean };
 export type Profile = {
@@ -91,6 +95,9 @@ export class ApiError extends Error {
     super(message);
   }
 }
+
+/** True when the server did not answer properly, so the request may or may not have been saved. */
+export const isLost = (error: unknown) => error instanceof ApiError && (error.status === 0 || error.status >= 500);
 
 export const errorMessage = (error: unknown) =>
   error instanceof ApiError ? error.message : 'Something went wrong. Please try again.';

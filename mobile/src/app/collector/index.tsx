@@ -21,6 +21,7 @@ export default function CollectorHome() {
   const source = {
     isReady: home.isReady && loans.isReady,
     error: home.error ?? loans.error,
+    savedAt: home.savedAt ?? loans.savedAt,
     reload: async () => {
       await Promise.all([home.reload(), loans.reload()]);
     },

@@ -66,6 +66,29 @@ class MobileApiTest extends TestCase
         $this->as($this->borrower)->getJson('/api/home')->assertJsonPath('unreadNotifications', 1)->assertJsonPath('payments.0.by', $this->collector->fullName());
     }
 
+    public function test_payment_recorded_offline_keeps_the_day_it_was_collected(): void
+    {
+        $payment = ['loan_id' => $this->loan->id, 'amount' => '100', 'collected_on' => '2026-12-14', 'submission_key' => (string) Str::uuid()];
+
+        $this->as($this->collector)->postJson('/api/collector/payments', $payment)->assertCreated();
+        $this->postJson('/api/collector/payments', $payment)->assertOk()->assertJsonPath('balance', '200.00');
+
+        $transaction = Transaction::sole();
+        $this->assertSame(['2026-12-14', 'Recorded offline, received on 12/16/2026'], [$transaction->date->toDateString(), $transaction->remarks]);
+    }
+
+    public function test_offline_payment_date_cannot_be_in_the_future_or_too_old(): void
+    {
+        $this->as($this->collector);
+
+        foreach (['2026-12-17', '2026-11-15'] as $date) {
+            $this->postJson('/api/collector/payments', ['loan_id' => $this->loan->id, 'amount' => '100', 'collected_on' => $date, 'submission_key' => (string) Str::uuid()])
+                ->assertUnprocessable()->assertJsonValidationErrors('collected_on');
+        }
+
+        $this->assertDatabaseEmpty('tbl_transactions');
+    }
+
     public function test_collector_cannot_pay_or_report_a_loan_of_another_collector(): void
     {
         $otherLoan = $this->loanFor(Borrower::factory()->create(), Collector::factory()->create());

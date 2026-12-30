@@ -12,9 +12,12 @@ class DashboardController extends Controller
     {
         [$from, $to] = $request->period();
 
+        $weeks = $summary->weekly($from, $to);
+
         return view('dashboard', [
             'summary' => $summary->get(),
-            'weeks' => $summary->weekly($from, $to),
+            'report' => $summary->report($weeks),
+            'weeks' => $weeks,
             'from' => $from,
             'to' => $to,
         ]);

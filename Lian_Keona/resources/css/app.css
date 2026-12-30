@@ -955,6 +955,51 @@ fieldset {
     outline-offset: 2px;
 }
 
+/* Password fields */
+.lk-password {
+    position: relative;
+    display: block;
+}
+
+.lk-password .lk-input {
+    padding-right: 3rem;
+}
+
+.lk-password-toggle {
+    position: absolute;
+    top: 0;
+    right: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 2.8rem;
+    height: 100%;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: var(--lk-header);
+}
+
+.lk-password-toggle:focus-visible {
+    outline: 3px solid #ffc400;
+    outline-offset: -3px;
+}
+
+.lk-password-toggle .lk-icon {
+    width: 1.5rem;
+    height: 1.5rem;
+}
+
+.lk-password-toggle[aria-pressed="false"] .lk-icon:last-child,
+.lk-password-toggle[aria-pressed="true"] .lk-icon:first-child {
+    display: none;
+}
+
+/* Edge draws its own reveal button, which would sit beside ours. */
+input::-ms-reveal {
+    display: none;
+}
+
 /* Reports */
 .lk-report-types {
     display: grid;
@@ -1359,11 +1404,15 @@ fieldset {
     font-size: calc(14 * var(--lk-u));
 }
 
+.lk-login-input:has(.lk-password-toggle) input {
+    padding-right: 3rem;
+}
+
 .lk-login-input input:focus-visible {
     outline: 3px solid #ffc400;
 }
 
-.lk-login-input .lk-icon {
+.lk-login-input > .lk-icon {
     position: absolute;
     top: calc(7 * var(--lk-u));
     left: calc(12 * var(--lk-u));

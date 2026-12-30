@@ -1,7 +1,11 @@
 @extends('layouts.app')
 
 @section('title', 'Reports')
-@section('sample', 'yes')
+
+@php
+    $selected = $report ?? null;
+    $current = fn (string $name, ?string $default = null) => old($name, $selected?->getRawOriginal($name) ?? $default);
+@endphp
 
 @section('content')
     <h2 class="lk-title">Reports</h2>
@@ -9,28 +13,43 @@
     <div class="lk-grid lk-grid-reports mb-3">
         <div class="lk-report-types">
             @foreach ($types as $type)
-                <button @class(['lk-report-type', 'active' => $loop->first]) type="button" data-report="{{ $type['name'] }}" aria-pressed="{{ $loop->first ? 'true' : 'false' }}">
-                    <x-icon name="transaction" /><span><strong>{{ $type['name'] }}</strong><small>{{ $type['description'] }}</small></span>
+                @php($isSelected = $current('type', $types[0]->value) === $type->value)
+                <button @class(['lk-report-type', 'active' => $isSelected]) type="button" data-report="{{ $type->value }}" data-filters="{{ implode(',', $type->filters()) }}" aria-pressed="{{ $isSelected ? 'true' : 'false' }}">
+                    <x-icon name="transaction" /><span><strong>{{ $type->label() }}</strong><small>{{ $type->description() }}</small></span>
                 </button>
             @endforeach
         </div>
-        <form class="lk-card">
+        <form class="lk-card" id="report-form" method="POST" action="{{ route('reports.generate') }}">
+            @csrf
+            <input type="hidden" name="type" value="{{ $current('type', $types[0]->value) }}">
             <h2 class="lk-heading" style="font-size: 1.3rem">Report Filters</h2>
             <div class="lk-form-row">
-                <label class="lk-field"><span class="lk-label">Date From</span><input class="lk-input" type="date" value="2026-10-01"></label>
-                <label class="lk-field"><span class="lk-label">Date To</span><input class="lk-input" type="date" value="2026-10-31"></label>
-                @foreach (['Loan Status' => ['All', 'Active', 'Overdue', 'Fully Paid'], 'Channel' => ['All', 'Counter', 'Collector', 'Online'], 'Collector' => ['All Collectors', 'Collector 01', 'Collector 02', 'Collector 03'], 'Export As' => ['PDF', 'Excel']] as $label => $options)
+                <label class="lk-field"><span class="lk-label">Date From</span><input class="lk-input" type="date" name="date_from" value="{{ substr($current('date_from', today()->startOfMonth()->toDateString()), 0, 10) }}" required></label>
+                <label class="lk-field"><span class="lk-label">Date To</span><input class="lk-input" type="date" name="date_to" value="{{ substr($current('date_to', today()->endOfMonth()->toDateString()), 0, 10) }}" required></label>
+                @foreach ([
+                    'loan_status' => ['Loan Status', 'All', array_combine(App\Models\Report::LOAN_STATUSES, App\Models\Report::LOAN_STATUSES)],
+                    'channel' => ['Channel', 'All', array_combine(App\Models\Report::CHANNELS, App\Models\Report::CHANNELS)],
+                    'collector_id' => ['Collector', 'All Collectors', $collectorOptions],
+                ] as $name => [$label, $all, $options])
                     <label class="lk-field"><span class="lk-label">{{ $label }}</span>
-                        <select class="lk-input">
-                            @foreach ($options as $option)
-                                <option>{{ $option }}</option>
+                        <select class="lk-input" name="{{ $name }}" data-report-filter>
+                            <option value="">{{ $all }}</option>
+                            @foreach ($options as $value => $option)
+                                <option value="{{ $value }}" @selected((string) $current($name) === (string) $value)>{{ $option }}</option>
                             @endforeach
                         </select>
                     </label>
                 @endforeach
+                <label class="lk-field"><span class="lk-label">Export As</span>
+                    <select class="lk-input" name="format">
+                        @foreach (App\Models\Report::FORMATS as $format)
+                            <option @selected($current('format') === $format)>{{ $format }}</option>
+                        @endforeach
+                    </select>
+                </label>
             </div>
-            <button class="lk-btn" type="button" data-bs-toggle="modal" data-bs-target="#report-modal" data-report-name data-values="{{ json_encode(['report' => $types[0]['name']]) }}">Generate Report</button>
-            <button class="lk-btn lk-btn-outline ms-2" type="reset">Reset</button>
+            <button class="lk-btn" type="submit">Generate Report</button>
+            <a class="lk-btn lk-btn-outline ms-2" href="{{ route('reports.index') }}">Reset</a>
         </form>
     </div>
     <h2 class="lk-heading" style="font-size: 1.32rem">Recently Generated Reports</h2>
@@ -38,22 +57,27 @@
         <table class="lk-table">
             <thead><tr><th scope="col">Report Name</th><th scope="col">Period</th><th scope="col">Generated By</th><th scope="col">Date Generated</th><th scope="col">Format</th><th scope="col">Action</th></tr></thead>
             <tbody>
-                @foreach ($reports as $report)
+                @forelse ($reports as $recent)
                     <tr>
-                        <td>{{ $report['name'] }}</td><td>{{ $report['period'] }}</td><td>{{ $report['by'] }}</td><td>{{ $report['date'] }}</td><td>{{ $report['format'] }}</td>
+                        <td>{{ $recent->type->label() }}</td><td>{{ $recent->period() }}</td><td>{{ $recent->user->username }}</td><td>{{ $recent->created_at->format('m/d/Y') }}</td><td>{{ $recent->format }}</td>
                         <td>
                             <div class="lk-actions">
-                                <button class="lk-icon-btn lk-icon-eye" type="button" data-bs-toggle="modal" data-bs-target="#report-modal" data-values="{{ json_encode(['report' => $report['name']]) }}" aria-label="Preview {{ $report['name'] }}"><x-icon name="eye" /></button>
-                                <button class="lk-icon-btn lk-icon-upload" type="button" data-preview aria-label="Export {{ $report['name'] }}"><x-icon name="upload" /></button>
+                                <a class="lk-icon-btn lk-icon-eye" href="{{ route('reports.preview', $recent) }}" aria-label="Preview {{ $recent->type->label() }}"><x-icon name="eye" /></a>
+                                <a class="lk-icon-btn lk-icon-upload" href="{{ route('reports.export', $recent) }}" aria-label="Export {{ $recent->type->label() }}"><x-icon name="upload" /></a>
                             </div>
                         </td>
                     </tr>
-                @endforeach
+                @empty
+                    <tr><td colspan="6">No reports have been generated yet.</td></tr>
+                @endforelse
             </tbody>
         </table>
     </div>
 @endsection
 
-@push('modals')
-    <x-report-modal :$summary period="10/01/2026 – 10/31/2026" />
-@endpush
+@if ($selected)
+    @push('modals')
+        <x-report-modal :name="$selected->type->label()" :period="$selected->period()" :filters="$selected->filterText()" :summary="$result['summary']" :columns="$result['columns']"
+            :rows="$result['rows']" :download-url="route('reports.export', $selected)" :format="$selected->format" open />
+    @endpush
+@endif

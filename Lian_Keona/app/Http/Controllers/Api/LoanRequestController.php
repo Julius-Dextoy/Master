@@ -13,8 +13,6 @@ use Illuminate\Validation\ValidationException;
 
 class LoanRequestController extends Controller
 {
-    private const DEFAULT_INTEREST_RATE = 5;
-
     /**
      * The interest rate comes from the last loan or the system settings, never from the app.
      */
@@ -31,12 +29,17 @@ class LoanRequestController extends Controller
         }
 
         $lastLoan = $borrower->loans()->latest('id')->first();
+
+        if ($lastLoan !== null && $lastLoan->renewal_count >= (int) Setting::read('max_renewals')) {
+            throw ValidationException::withMessages(['amount' => 'You have reached the maximum number of renewals. Please visit the office.']);
+        }
+
         $loanRequest = new LoanRequest([
             ...$data,
             'borrower_id' => $borrower->id,
             'loan_id' => $lastLoan?->id,
             'collector_id' => $lastLoan?->collector_id,
-            'interest_rate' => $lastLoan->interest_rate ?? Setting::where('name', 'interest_rate')->value('value') ?? self::DEFAULT_INTEREST_RATE,
+            'interest_rate' => $lastLoan->interest_rate ?? Setting::read('interest_rate'),
             'renewal_count' => $lastLoan ? $lastLoan->renewal_count + 1 : 0,
         ]);
         $loanRequest->forceFill(['user_id' => $request->user()->id])->save();

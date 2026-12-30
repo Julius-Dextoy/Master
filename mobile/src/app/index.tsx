@@ -14,6 +14,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Path } from 'react-native-svg';
 
 import { errorMessage } from '@/api';
+import { PasswordToggle } from '@/components/controls';
 import { FilledUserIcon, ShieldIcon } from '@/components/icon';
 import { useSession } from '@/session';
 import { colors } from '@/theme';
@@ -23,6 +24,7 @@ export default function LoginScreen() {
   const insets = useSafeAreaInsets();
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
+  const [isPasswordShown, setIsPasswordShown] = useState(false);
 
   const [isBusy, setIsBusy] = useState(false);
 
@@ -84,12 +86,14 @@ export default function LoginScreen() {
               accessibilityLabel="Password"
               value={password}
               onChangeText={setPassword}
-              secureTextEntry
+              secureTextEntry={!isPasswordShown}
               autoCapitalize="none"
+              autoCorrect={false}
               autoComplete="current-password"
               onSubmitEditing={login}
               style={styles.inputText}
             />
+            <PasswordToggle isShown={isPasswordShown} onToggle={() => setIsPasswordShown(!isPasswordShown)} />
           </View>
           <Pressable
             accessibilityRole="button"

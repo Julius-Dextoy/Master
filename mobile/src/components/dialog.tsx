@@ -63,13 +63,18 @@ export function Dialog({ visible, ...box }: Props) {
   );
 }
 
-/** App-wide message. It is a plain layer because iOS cannot open one Modal while another is closing. */
-export function MessageLayer({ message, onClose }: { message: string; onClose: () => void }) {
+/** The same popup as a plain layer, for use inside an open Modal: iOS cannot open one Modal while another is closing. */
+export function DialogLayer(box: BoxProps) {
   return (
     <View accessibilityViewIsModal style={StyleSheet.absoluteFill}>
-      <DialogBox title="Lian Keona" message={message} onCancel={onClose} cancelLabel="OK" />
+      <DialogBox {...box} />
     </View>
   );
+}
+
+/** App-wide message. */
+export function MessageLayer({ message, onClose }: { message: string; onClose: () => void }) {
+  return <DialogLayer title="Lian Keona" message={message} onCancel={onClose} cancelLabel="OK" />;
 }
 
 const styles = StyleSheet.create({

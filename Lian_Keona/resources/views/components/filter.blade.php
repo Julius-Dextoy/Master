@@ -1,7 +1,7 @@
-@props(['label', 'options', 'solid' => false, 'bold' => false, 'param' => null])
+@props(['label', 'options', 'solid' => false, 'bold' => false, 'param' => null, 'yellow' => false])
 @php($selected = $param ? request()->query($param) : null)
 <div class="dropdown" @unless ($param) data-filter-group @endunless>
-    <button @class(['lk-btn', 'lk-btn-outline' => ! $solid, 'lk-btn-plain' => ! $solid && ! $bold]) type="button" data-bs-toggle="dropdown" aria-expanded="false">
+    <button @class(['lk-btn', 'lk-btn-outline' => ! $solid, 'lk-btn-plain' => ! $solid && ! $bold, 'lk-btn-yellow-text' => $yellow]) type="button" data-bs-toggle="dropdown" aria-expanded="false">
         {{ $selected ?: $label }} @if ($solid || $bold)<span aria-hidden="true">▼</span>@else<x-icon name="chevron" />@endif
     </button>
     <ul class="dropdown-menu">

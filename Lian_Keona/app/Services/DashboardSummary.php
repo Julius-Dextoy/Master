@@ -31,6 +31,26 @@ class DashboardSummary
     }
 
     /**
+     * The figures of the Lending Report, which is opened from the dashboard.
+     *
+     * @param  list<array{label: string, expected: float, collected: float}>  $weeks
+     * @return array<string, int|float>
+     */
+    public function report(array $weeks): array
+    {
+        $summary = $this->get();
+
+        return [
+            'Total Active Borrowers' => $summary['activeBorrowers'],
+            'Total Active Loans' => $summary['activeLoans'],
+            'Remaining Balances' => $summary['remainingBalances'],
+            'Outstanding Payments' => $summary['outstandingPayments'],
+            'Total Collected' => (float) array_sum(array_column($weeks, 'collected')),
+            'Pending Remittance' => $summary['pendingRemittance'],
+        ];
+    }
+
+    /**
      * Expected and collected amounts for each seven-day week of the period.
      *
      * @return list<array{label: string, expected: float, collected: float}>

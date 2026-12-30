@@ -63,7 +63,7 @@ function AddPayment({ loan, onClose }: { loan: OwnLoan; onClose: () => void }) {
 export default function BorrowerLoan() {
   const { pay } = useLocalSearchParams<{ pay?: string }>();
   const source = useApi<LoanList<OwnLoan>>('/borrower/loans');
-  const history = useApi<PaymentPage>('/transactions');
+  const history = useApi<PaymentPage>('/transactions?page=1');
   const [chosenLoan, setChosenLoan] = useState<string | null>(null);
   const [selected, setSelected] = useState<Payment | null>(null);
   const loans = source.data?.data ?? [];
@@ -72,6 +72,7 @@ export default function BorrowerLoan() {
   const screen = {
     isReady: source.isReady && history.isReady,
     error: source.error ?? history.error,
+    savedAt: source.savedAt ?? history.savedAt,
     reload: async () => {
       await Promise.all([source.reload(), history.reload()]);
     },

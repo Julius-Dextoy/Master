@@ -7,6 +7,7 @@
         <div class="lk-toolbar lk-toolbar-line">
             <button class="lk-btn" type="button" data-bs-toggle="modal" data-bs-target="#loan-modal" data-mode="Create New">+ Create New Loan</button>
             <a class="lk-btn" href="{{ route('loans.requests') }}">Loan Request <span class="lk-count">{{ $pendingCount }}</span></a>
+            <a class="lk-btn" href="{{ route('loans.remittances') }}">Remittances <span class="lk-count">{{ $pendingRemittances }}</span></a>
             <x-filter label="Filter By Area" :options="['San Miguel', 'Talibon', 'Trinidad']" param="area" solid />
             <x-search solid server />
         </div>

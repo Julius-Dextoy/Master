@@ -21,10 +21,7 @@
             </button>
             <x-icon name="user" />
             <button class="lk-header-link" type="button" data-bs-toggle="modal" data-bs-target="#profile-modal">Profile</button>
-            <form method="POST" action="{{ route('logout') }}">
-                @csrf
-                <button class="lk-header-link" type="submit">Logout</button>
-            </form>
+            <x-logout-button class="lk-header-link" />
         </div>
     </header>
     <aside class="app-sidebar">
@@ -101,13 +98,7 @@
     </dl>
     <x-slot:footer><button class="lk-btn lk-btn-outline" type="button" data-bs-dismiss="modal">Close</button></x-slot:footer>
 </x-modal>
-<x-modal id="confirm-modal" title="Confirm" form>
-    <p class="mb-0" data-value="message"></p>
-    <x-slot:footer>
-        <button class="lk-btn lk-btn-outline" type="button" data-bs-dismiss="modal">Cancel</button>
-        <button class="lk-btn" type="submit"><span data-value="action">Confirm</span></button>
-    </x-slot:footer>
-</x-modal>
+<x-confirm-modal />
 @stack('modals')
 <div class="toast-container position-fixed bottom-0 end-0 p-3">
     <div class="toast text-bg-dark" id="lk-toast" role="status"><div class="toast-body"></div></div>

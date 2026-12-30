@@ -8,7 +8,7 @@
         <button class="lk-btn" type="button" data-print>Print Receipt</button>
     </div>
     <div class="lk-paper">
-        <h2 class="lk-title">LIKRONA LENDING SYSTEM</h2>
+        <h2 class="lk-title">{{ Str::upper(App\Models\Setting::read('system_name')) }}</h2>
         <strong>Official Receipt {{ $payment->reference_no }}</strong>
         @if ($payment->status !== 'posted')
             <p class="lk-red m-0">{{ strtoupper($payment->status) }}</p>
